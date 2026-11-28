@@ -479,6 +479,9 @@ class CustomScalarFloorDivideInt(Benchmark):
     def time_floor_divide_int(self, dtype, divisor):
         self.x // divisor
 
+    def time_remainder_int(self, dtype, divisor):
+        self.x % divisor
+
 
 class CustomScalarFloorDivideUInt(Benchmark):
     params = (np._core.sctypes['uint'],
@@ -492,6 +495,9 @@ class CustomScalarFloorDivideUInt(Benchmark):
 
     def time_floor_divide_uint(self, dtype, divisor):
         self.x // divisor
+
+    def time_remainder_uint(self, dtype, divisor):
+        self.x % divisor
 
 
 class CustomArrayFloorDivideInt(Benchmark):

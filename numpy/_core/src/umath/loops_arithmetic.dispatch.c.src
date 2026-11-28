@@ -326,6 +326,29 @@ vsx4_simd_divide_contig_@sfx@(char **args, npy_intp len)
  ********************************************************************************/
 
 /**begin repeat
+ * #type = npy_byte, npy_ubyte, npy_short, npy_ushort, npy_int, npy_uint,
+ *         npy_long, npy_ulong, npy_longlong, npy_ulonglong#
+ */
+NPY_FINLINE int
+try_divide_by_power_of_two_@type@(char **args, npy_intp len)
+{
+    const @type@ divisor = *(const @type@ *)args[1];
+    if (divisor <= 0 || (divisor & (divisor - 1)) != 0) {
+        return 0;
+    }
+    /* For 2**k, the low k bits of (divisor - 1) are set. */
+    const int shift = npy_popcountull(divisor - 1);
+    const @type@ *src = (const @type@ *)args[0];
+    @type@ *dst = (@type@ *)args[2];
+    for (npy_intp i = 0; i < len; i++) {
+        /* Arithmetic right shift rounds negative dividends toward -inf. */
+        dst[i] = src[i] >> shift;
+    }
+    return 1;
+}
+/**end repeat**/
+
+/**begin repeat
  * Signed types
  *  #type  = npy_byte, npy_short, npy_int, npy_long, npy_longlong#
  *  #TYPE  = BYTE,     SHORT,     INT,     LONG,     LONGLONG#
@@ -373,6 +396,10 @@ NPY_FINLINE @type@ floor_div_@TYPE@(const @type@ n, const @type@ d)
 NPY_NO_EXPORT void NPY_CPU_DISPATCH_CURFX(@TYPE@_divide)
 (char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
+    if (IS_BINARY_CONT_S2(@type@, @type@) &&
+            try_divide_by_power_of_two_@type@(args, dimensions[0])) {
+        return;
+    }
     if (IS_BINARY_REDUCE) {
         BINARY_REDUCE_LOOP(@type@) {
             io1 = floor_div_@TYPE@(io1, *(@type@*)ip2);
@@ -451,6 +478,10 @@ NPY_NO_EXPORT int NPY_CPU_DISPATCH_CURFX(@TYPE@_divide_indexed)
 NPY_NO_EXPORT void NPY_CPU_DISPATCH_CURFX(@TYPE@_divide)
 (char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
+    if (IS_BINARY_CONT_S2(@type@, @type@) &&
+            try_divide_by_power_of_two_@type@(args, dimensions[0])) {
+        return;
+    }
     if (IS_BINARY_REDUCE) {
         BINARY_REDUCE_LOOP(@type@) {
             const @type@ d = *(@type@ *)ip2;

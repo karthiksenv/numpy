@@ -511,6 +511,24 @@ class TestDivision:
         assert_equal(x % 100, [5, 10, 90, 0, 95, 90, 10, 0, 80])
 
     @pytest.mark.parametrize("dtype", sctypes['int'] + sctypes['uint'])
+    def test_power_of_two_divisor(self, dtype):
+        info = np.iinfo(dtype)
+        values = [info.min, info.min + 1, 0, 1, 7, 8, 9, info.max]
+        if info.min < 0:
+            values.extend([-9, -8, -7, -1])
+        a = np.resize(np.array(values, dtype=dtype), 259)
+        for shift in (0, 3, info.max.bit_length() - 1):
+            divisor = 1 << shift
+            for ufunc, op in [(np.floor_divide, operator.floordiv),
+                              (np.remainder, operator.mod)]:
+                expected = np.array([op(x, divisor) for x in a.tolist()],
+                                    dtype=dtype)
+                assert_array_equal(ufunc(a, divisor), expected)
+                out = a.copy()
+                ufunc(out, divisor, out=out)
+                assert_array_equal(out, expected)
+
+    @pytest.mark.parametrize("dtype", sctypes['int'] + sctypes['uint'])
     @pytest.mark.parametrize("ex_val", (
         (
             # dividend

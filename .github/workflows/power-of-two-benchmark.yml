@@ -1,0 +1,34 @@
+name: Power-of-two integer benchmark
+on:
+  push:
+    branches: [codex/validate-power-of-two-macos]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build and benchmark upstream
+        run: |
+          sysctl -n machdep.cpu.brand_string
+          git restore --source=61ae52f1aef6b3a4e2d62af9ea830cc24a7784bb -- numpy/_core/src/umath/loops_{arithmetic,modulo}.dispatch.c.src
+          python -m pip install --group build pytest hypothesis ninja
+          python -m pip install -e . --no-build-isolation -Ccompile-args=-j3
+          cp power_of_two_bench.py "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          python power_of_two_bench.py
+      - name: Rebuild and benchmark the patch
+        run: |
+          git restore --source=HEAD -- numpy/_core/src/umath/loops_{arithmetic,modulo}.dispatch.c.src
+          cd "$RUNNER_TEMP"
+          python power_of_two_bench.py
+          python -m pytest -q --pyargs numpy._core.tests.test_umath
