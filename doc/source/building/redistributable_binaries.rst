@@ -19,3 +19,23 @@ ecosystem-specific tools to first install the wheel into a staging area, then
 making the extension modules in that install location relocatable (e.g., by
 rewriting RPATHs), and then repackaging it into the final package format.
 
+Separating the test suite
+-------------------------
+
+Source builds include the tests by default. To produce a smaller runtime
+wheel and a matching test wheel, build a complete wheel, repair it for the
+target platform if needed, and split it with the ``wheel`` package installed::
+
+    python tools/wheels/split_test_wheel.py wheelhouse/numpy-*.whl -o dist
+
+The split uses Meson's ``tests`` install tag. The ``numpy-tests`` wheel
+includes compiled test extensions and installs the suite inside the NumPy
+package. Distribute the two wheels together for each supported platform and
+Python ABI. Install the runtime alone to check that numerical operations work
+in a minimal environment. Then install the matching ``numpy-tests`` wheel and
+run ``python -c "import numpy, sys; sys.exit(not numpy.test())"``.
+Uninstalling ``numpy-tests`` leaves the runtime installed.
+
+For a distro package built directly with Meson, install the ``runtime``,
+``python-runtime`` and ``devel`` tags into the main package and the
+``tests`` tag into the test package from the same build.

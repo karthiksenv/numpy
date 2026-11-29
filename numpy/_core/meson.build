@@ -1520,14 +1520,12 @@ python_sources = [
   '_internal.pyi',
   '_methods.py',
   '_methods.pyi',
-  '_simd.pyi',
   '_string_helpers.py',
   '_string_helpers.pyi',
   '_type_aliases.py',
   '_type_aliases.pyi',
   '_ufunc_config.py',
   '_ufunc_config.pyi',
-  '_umath_tests.pyi',
   'arrayprint.py',
   'arrayprint.pyi',
   'cversions.py',
@@ -1569,4 +1567,10 @@ py.install_sources(
 )
 
 subdir('include')
+
+py.install_sources(
+  ['_simd.pyi', '_umath_tests.pyi'],
+  subdir: 'numpy/_core',
+  install_tag: 'tests',
+)
 install_subdir('tests', install_dir: np_dir / '_core', install_tag: 'tests')

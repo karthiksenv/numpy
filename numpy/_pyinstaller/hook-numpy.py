@@ -20,9 +20,8 @@ if is_pure_conda:
     from PyInstaller.utils.hooks import conda_support
     datas = conda_support.collect_dynamic_libs("numpy", dependencies=True)
 
-# Submodules PyInstaller cannot detect.  `_dtype_ctypes` is only imported
-# from C and `_multiarray_tests` is used in tests (which are not packed).
-hiddenimports = ['numpy._core._dtype_ctypes', 'numpy._core._multiarray_tests']
+# PyInstaller cannot detect this import from C.
+hiddenimports = ['numpy._core._dtype_ctypes']
 
 # Remove testing and building code and packages that are referenced throughout
 # NumPy but are not really dependencies.

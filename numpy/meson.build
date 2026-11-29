@@ -285,7 +285,6 @@ python_sources = [
   '_pytesttester.pyi',
   '_expired_attrs_2_0.py',
   '_expired_attrs_2_0.pyi',
-  'conftest.py',
   'exceptions.py',
   'exceptions.pyi',
   'dtypes.py',
@@ -337,6 +336,21 @@ endif
 
 np_dir = py.get_install_dir() / 'numpy'
 
+py.install_sources('conftest.py', subdir: 'numpy', install_tag: 'tests')
+
+# Carry the install tags across wheel repair, which can run in a container
+# or for a different architecture than the machine producing the final pair.
+custom_target(
+  'wheel-test-paths',
+  input: '_build_utils/wheel_test_paths.py',
+  output: '_wheel_test_paths.txt',
+  command: [py, '@INPUT@', meson.project_build_root(), '@OUTPUT@'],
+  build_always_stale: true,
+  install: true,
+  install_dir: np_dir / 'tests',
+  install_tag: 'tests',
+)
+
 # Generate version.py for sdist
 meson.add_dist_script(
    ['_build_utils/gitversion.py', '--meson-dist', '--write',
@@ -347,7 +361,7 @@ meson.add_dist_script(
 meson.add_dist_script('_build_utils/trim_submodules.py')
 
 if not fs.exists('version.py')
-  generate_version = custom_target(
+  version_file = custom_target(
     'generate-version',
     install: true,
     build_always_stale: true,
@@ -360,11 +374,22 @@ if not fs.exists('version.py')
   )
 else
   # When building from sdist, version.py exists and should be included
+  version_file = files('version.py')[0]
   py.install_sources(
-    ['version.py'],
+    version_file,
     subdir : 'numpy'
   )
 endif
+
+custom_target('test-build-version',
+  input: version_file,
+  output: '_build_version.py',
+  command: [py, '-c', 'import shutil, sys; shutil.copyfile(*sys.argv[1:])',
+            '@INPUT@', '@OUTPUT@'],
+  install: true,
+  install_dir: np_dir / 'tests',
+  install_tag: 'tests',
+)
 
 foreach subdir: pure_subdirs
   install_subdir(

@@ -1,0 +1,9 @@
+name: Split NumPy runtime and test wheels
+description: Produce matching wheels from the repaired cibuildwheel artifacts
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        python -m pip install --target .wheel-tools wheel
+        PYTHONPATH=.wheel-tools python tools/wheels/split_test_wheel.py wheelhouse/*.whl -o dist

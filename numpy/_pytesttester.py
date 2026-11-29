@@ -42,6 +42,28 @@ def _show_numpy_info():
     print("NumPy CPU features: ", (info or 'nothing enabled'))
 
 
+def _check_test_suite():
+    import numpy as np
+
+    # Import a concrete file: after uninstall, pytest's __pycache__ may
+    # leave numpy.tests importable as a namespace package.
+    try:
+        from numpy.tests._build_version import git_revision, version
+    except ModuleNotFoundError as exc:
+        if exc.name not in ('numpy.tests', 'numpy.tests._build_version'):
+            raise
+        raise RuntimeError(
+            "The NumPy test suite is not installed. Install the numpy-tests "
+            "wheel matching this NumPy build to run the tests."
+        ) from None
+    if (version, git_revision) != (np.version.version, np.version.git_revision):
+        raise RuntimeError(
+            f"numpy-tests ({version}, {git_revision}) does not match NumPy "
+            f"({np.__version__}, {np.version.git_revision}). "
+            "Install wheels from the same build."
+        )
+
+
 class PytestTester:
     """
     Pytest test runner.
@@ -123,6 +145,8 @@ class PytestTester:
         True
 
         """
+        if tests is None and self.module_name.split('.')[0] == 'numpy':
+            _check_test_suite()
         import pytest
 
         module = sys.modules[self.module_name]

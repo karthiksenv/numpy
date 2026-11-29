@@ -18,8 +18,12 @@ except ImportError:
     hypothesis = None
 
 import numpy
-from numpy._core._multiarray_tests import get_fpu_mode
+from numpy._pytesttester import _check_test_suite
 from numpy.testing._private.utils import NOGIL_BUILD
+
+# Check the build identity before importing a compiled test extension.
+_check_test_suite()
+from numpy._core._multiarray_tests import get_fpu_mode
 
 try:
     from scipy_doctest.conftest import dt_config

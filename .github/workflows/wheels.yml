@@ -104,10 +104,22 @@ jobs:
         with:
           only: ${{ matrix.python }}-${{ matrix.buildplat[1] }}
 
+      - uses: ./.github/actions/split-wheels
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.buildplat[1] == 'manylinux_x86_64' || matrix.buildplat[1] == 'win_amd64' || matrix.buildplat[1] == 'macosx_arm64'
+        with:
+          python-version: '3.13'
+
+      - name: Test installing and removing the separate test suite
+        if: matrix.buildplat[1] == 'manylinux_x86_64' || matrix.buildplat[1] == 'win_amd64' || matrix.buildplat[1] == 'macosx_arm64'
+        shell: bash
+        run: bash tools/wheels/test_split_install.sh dist
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.python }}-${{ matrix.buildplat[1] }}-${{ matrix.buildplat[2] }}
-          path: ./wheelhouse/*.whl
+          path: ./dist/*.whl
 
   build_ios_wheels:
     name: Build wheels cp314-iOS-arm64-accelerate (device and simulator)
@@ -137,7 +149,9 @@ jobs:
         with:
           only: cp314-ios_arm64_iphonesimulator
 
+      - uses: ./.github/actions/split-wheels
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cp314-ios-arm64-accelerate
-          path: ./wheelhouse/*.whl
+          path: ./dist/*.whl
